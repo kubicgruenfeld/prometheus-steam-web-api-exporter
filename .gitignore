@@ -7,7 +7,7 @@
 *.dll
 *.so
 *.dylib
-prometheus-steam-api-exporter
+/prometheus-steam-web-api-exporter
 
 # Test binary, built with `go test -c`
 *.test
@@ -20,4 +20,13 @@ prometheus-steam-api-exporter
 
 # Go workspace file
 go.work
-prometheus-steam-api-exporter.code-workspace
+*.code-workspace
+
+# Nix and direnv
+result
+result-*
+.direnv/
+
+# Release and image build output
+/dist/
+image-*.tar

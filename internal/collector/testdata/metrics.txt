@@ -1,0 +1,73 @@
+# HELP steam_app_discount_percent Current store discount of the app in percent.
+# TYPE steam_app_discount_percent gauge
+steam_app_discount_percent{app_id="620",country="de"} 50
+# HELP steam_app_info Name of a Steam app. Always 1.
+# TYPE steam_app_info gauge
+steam_app_info{app_id="105600",name="Terraria"} 1
+steam_app_info{app_id="570",name="Dota 2"} 1
+steam_app_info{app_id="620",name="Portal 2"} 1
+# HELP steam_app_price_final Current store price of the app, in the currency's major unit.
+# TYPE steam_app_price_final gauge
+steam_app_price_final{app_id="620",country="de",currency="EUR"} 4.84
+# HELP steam_app_price_initial Store price of the app before discounts, in the currency's major unit.
+# TYPE steam_app_price_initial gauge
+steam_app_price_initial{app_id="620",country="de",currency="EUR"} 9.69
+# HELP steam_player_game_info A game in the player's library and how the player has it: license is owned, or family for games borrowed through Steam Families. Always 1.
+# TYPE steam_player_game_info gauge
+steam_player_game_info{app_id="105600",license="family",steam_id="76561198000000001"} 1
+steam_player_game_info{app_id="570",license="owned",steam_id="76561198000000001"} 1
+steam_player_game_info{app_id="620",license="owned",steam_id="76561198000000001"} 1
+# HELP steam_player_game_last_played_timestamp_seconds Unix time the player last played the game. Omitted when never played.
+# TYPE steam_player_game_last_played_timestamp_seconds gauge
+steam_player_game_last_played_timestamp_seconds{app_id="620",steam_id="76561198000000001"} 1.75999e+09
+# HELP steam_player_game_platform_playtime_seconds_total Time the player has played the game, by platform. Platforms without playtime are omitted.
+# TYPE steam_player_game_platform_playtime_seconds_total counter
+steam_player_game_platform_playtime_seconds_total{app_id="620",platform="deck",steam_id="76561198000000001"} 2400
+steam_player_game_platform_playtime_seconds_total{app_id="620",platform="windows",steam_id="76561198000000001"} 3600
+# HELP steam_player_game_playtime_2weeks_seconds Time the player has played the game in the last two weeks.
+# TYPE steam_player_game_playtime_2weeks_seconds gauge
+steam_player_game_playtime_2weeks_seconds{app_id="105600",steam_id="76561198000000001"} 0
+steam_player_game_playtime_2weeks_seconds{app_id="570",steam_id="76561198000000001"} 0
+steam_player_game_playtime_2weeks_seconds{app_id="620",steam_id="76561198000000001"} 600
+# HELP steam_player_game_playtime_seconds_total Total time the player has played the game.
+# TYPE steam_player_game_playtime_seconds_total counter
+steam_player_game_playtime_seconds_total{app_id="105600",steam_id="76561198000000001"} 1800
+steam_player_game_playtime_seconds_total{app_id="570",steam_id="76561198000000001"} 0
+steam_player_game_playtime_seconds_total{app_id="620",steam_id="76561198000000001"} 6000
+# HELP steam_player_games Number of games in the player's library, by license (owned or family, for games borrowed through Steam Families). Only when game details are public.
+# TYPE steam_player_games gauge
+steam_player_games{license="family",steam_id="76561198000000001"} 1
+steam_player_games{license="owned",steam_id="76561198000000001"} 2
+# HELP steam_player_info Profile of a Steam player. Always 1.
+# TYPE steam_player_info gauge
+steam_player_info{country="",persona_name="Bob",profile_url="https://steamcommunity.com/profiles/76561198000000002/",steam_id="76561198000000002"} 1
+steam_player_info{country="DE",persona_name="Alice",profile_url="https://steamcommunity.com/id/alice/",steam_id="76561198000000001"} 1
+# HELP steam_player_last_logoff_timestamp_seconds Unix time the player was last online. Only for public profiles.
+# TYPE steam_player_last_logoff_timestamp_seconds gauge
+steam_player_last_logoff_timestamp_seconds{steam_id="76561198000000001"} 1.76e+09
+# HELP steam_player_level Steam level of the player.
+# TYPE steam_player_level gauge
+steam_player_level{steam_id="76561198000000001"} 42
+# HELP steam_player_persona_state Persona state of the player: 0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play.
+# TYPE steam_player_persona_state gauge
+steam_player_persona_state{steam_id="76561198000000001"} 1
+steam_player_persona_state{steam_id="76561198000000002"} 0
+# HELP steam_refresh_last_success_timestamp_seconds Unix time of the last successful refresh, by task (players, prices or achievements).
+# TYPE steam_refresh_last_success_timestamp_seconds gauge
+steam_refresh_last_success_timestamp_seconds{task="achievements"} 1.76e+09
+steam_refresh_last_success_timestamp_seconds{task="players"} 1.76e+09
+steam_refresh_last_success_timestamp_seconds{task="prices"} 1.76e+09
+# HELP steam_up Whether the last refresh of player data from Steam succeeded.
+# TYPE steam_up gauge
+steam_up 1
+# HELP steam_app_achievements Number of achievements the app has. Only for apps with exported player achievements.
+# TYPE steam_app_achievements gauge
+steam_app_achievements{app_id="105600"} 88
+steam_app_achievements{app_id="620"} 51
+# HELP steam_player_game_achievements_unlocked Number of the game's achievements the player has unlocked. Only with --steam.achievements, for played games with achievements.
+# TYPE steam_player_game_achievements_unlocked gauge
+steam_player_game_achievements_unlocked{app_id="105600",steam_id="76561198000000001"} 0
+steam_player_game_achievements_unlocked{app_id="620",steam_id="76561198000000001"} 12
+# HELP steam_player_game_last_achievement_timestamp_seconds Unix time the player last unlocked an achievement in the game. Omitted before the first unlock.
+# TYPE steam_player_game_last_achievement_timestamp_seconds gauge
+steam_player_game_last_achievement_timestamp_seconds{app_id="620",steam_id="76561198000000001"} 1.75999e+09
