@@ -1,0 +1,7 @@
+.git
+.github
+.direnv
+result*
+*.md
+flake.*
+charts
