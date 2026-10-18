@@ -1,0 +1,44 @@
+# Local test setup: the exporter, Prometheus with the example alerts, and
+# Grafana with the dashboard.
+#
+#   echo "<your key>" > steam-api-key
+#   STEAM_IDS=76561198000000001 docker compose up
+#
+# Prometheus is then on http://localhost:9090 and Grafana, with the Steam
+# dashboard, on http://localhost:3000.
+services:
+  steam-exporter:
+    image: ghcr.io/kubicgruenfeld/prometheus-steam-web-api-exporter:edge
+    command:
+      - --steam.api-key-file=/run/secrets/steam-api-key
+      - --steam.ids=${STEAM_IDS:?set STEAM_IDS to comma-separated SteamID64s}
+    secrets:
+      - steam-api-key
+    read_only: true
+    ports:
+      - "6630:6630"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/steam.json
+    volumes:
+      - ./grafana/datasources.yml:/etc/grafana/provisioning/datasources/steam.yml:ro
+      - ./grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/steam.yml:ro
+      - ../../charts/prometheus-steam-web-api-exporter/dashboards/grafana:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+
+secrets:
+  steam-api-key:
+    file: ./steam-api-key

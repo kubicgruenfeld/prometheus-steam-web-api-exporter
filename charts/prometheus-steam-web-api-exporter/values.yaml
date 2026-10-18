@@ -1,0 +1,140 @@
+image:
+  # -- Image repository.
+  repository: ghcr.io/kubicgruenfeld/prometheus-steam-web-api-exporter
+  # -- Image tag. Defaults to the chart's appVersion.
+  tag: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Pull secrets for the image.
+imagePullSecrets: []
+# -- Override the chart name in resource names.
+nameOverride: ""
+# -- Override the full resource name.
+fullnameOverride: ""
+
+steam:
+  # -- Players to export (required): SteamID64s, custom profile URL names
+  # (steamcommunity.com/id/<name>) or profile URLs.
+  ids: []
+  # -- Steam Web API key. The chart stores it in a Secret. Prefer existingSecret.
+  apiKey: ""
+  # -- Name of an existing Secret holding the API key. Takes precedence over apiKey.
+  existingSecret: ""
+  # -- Key of the API key in existingSecret.
+  existingSecretKey: api-key
+  # -- Two-letter country code of the store whose prices are exported.
+  storeCountry: us
+  # -- Export store prices of owned games.
+  prices: true
+  # -- Also export games borrowed through Steam Families.
+  familySharedGames: true
+  # -- Export unlocked achievements per played game (one API request per game
+  # whenever its playtime changes).
+  achievements: false
+  # -- How often player profiles and libraries are fetched.
+  playerRefreshInterval: 5m
+  # -- How often each game's store price is fetched again.
+  priceRefreshInterval: 24h
+
+log:
+  # -- Log level: debug, info, warn or error.
+  level: info
+  # -- Log format: logfmt or json.
+  format: logfmt
+
+# -- Extra command line flags, see `--help`.
+extraArgs: []
+
+service:
+  # -- Service type.
+  type: ClusterIP
+  # -- Service port.
+  port: 6630
+  # -- Service annotations.
+  annotations: {}
+
+serviceMonitor:
+  # -- Create a ServiceMonitor for the Prometheus Operator.
+  enabled: false
+  # -- Extra labels, e.g. to match the operator's serviceMonitorSelector.
+  labels: {}
+  # -- Scrape interval. The exporter only changes data every
+  # steam.playerRefreshInterval, so scraping more often adds nothing.
+  interval: 1m
+  # -- Scrape timeout.
+  scrapeTimeout: 10s
+  # -- Relabelings applied before scraping.
+  relabelings: []
+  # -- Relabelings applied to scraped samples.
+  metricRelabelings: []
+
+prometheusRule:
+  # -- Create a PrometheusRule with alerts for the exporter.
+  enabled: false
+  # -- Extra labels, e.g. to match the operator's ruleSelector.
+  labels: {}
+  # -- Labels added to every default alert.
+  alertLabels:
+    severity: warning
+  # -- Additional rules appended to the default alerts.
+  additionalRules: []
+
+grafanaDashboard:
+  # -- Create a ConfigMap with the Grafana dashboard, for the Grafana
+  # sidecar (kube-prometheus-stack, grafana chart) to load.
+  enabled: false
+  # -- Labels of the ConfigMap; the sidecar picks up ConfigMaps with
+  # grafana_dashboard by default.
+  labels:
+    grafana_dashboard: "1"
+  # -- Annotations of the ConfigMap, e.g. grafana_folder to choose the
+  # folder when the sidecar's folderAnnotation is set.
+  annotations: {}
+
+persesDashboard:
+  # -- Create a PersesDashboard for the Perses operator (perses.dev/v1alpha2).
+  # The dashboard lands in the Perses project named after the release
+  # namespace.
+  enabled: false
+  # -- Extra labels of the PersesDashboard.
+  labels: {}
+  # -- Perses instances to create the dashboard in (default: all).
+  instanceSelector: {}
+
+# -- Annotations for the pod.
+podAnnotations: {}
+# -- Labels for the pod.
+podLabels: {}
+
+# -- Pod security context.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container security context.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# -- Container resources.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}
+# -- Priority class name.
+priorityClassName: ""

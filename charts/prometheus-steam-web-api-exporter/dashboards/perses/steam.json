@@ -1,0 +1,1183 @@
+{
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "steam-exporter"
+  },
+  "spec": {
+    "display": {
+      "name": "Steam",
+      "description": "Players, playtime, achievements and store prices from prometheus-steam-web-api-exporter."
+    },
+    "duration": "7d",
+    "refreshInterval": "5m",
+    "variables": [
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "name": "job",
+          "display": {
+            "name": "Job",
+            "hidden": false
+          },
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "customAllValue": ".+",
+          "defaultValue": "$__all",
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "job",
+              "matchers": [
+                "steam_up"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "name": "player",
+          "display": {
+            "name": "Player",
+            "hidden": false
+          },
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "customAllValue": ".*",
+          "defaultValue": "$__all",
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "persona_name",
+              "matchers": [
+                "steam_player_info{job=~\"$job\"}"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "kind": "ListVariable",
+        "spec": {
+          "name": "steam_id",
+          "display": {
+            "name": "SteamID",
+            "hidden": true
+          },
+          "allowAllValue": true,
+          "allowMultiple": true,
+          "defaultValue": "$__all",
+          "plugin": {
+            "kind": "PrometheusLabelValuesVariable",
+            "spec": {
+              "labelName": "steam_id",
+              "matchers": [
+                "steam_player_info{job=~\"$job\", persona_name=~\"$player\"}"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "panels": {
+      "level": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Steam level"
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "steam_player_level{job=~\"$job\", steam_id=~\"$steam_id\"} * on (steam_id) group_left (persona_name) steam_player_info{job=~\"$job\"}",
+                    "seriesNameFormat": "{{persona_name}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "games": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Games",
+            "description": "Games in the libraries, owned or borrowed through Steam Families. Only players with public game details count."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (license) (steam_player_games{job=~\"$job\", steam_id=~\"$steam_id\"})",
+                    "seriesNameFormat": "{{license}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "playtime": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Total playtime (hours)"
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum(steam_player_game_playtime_seconds_total{job=~\"$job\", steam_id=~\"$steam_id\"}) / 3600",
+                    "seriesNameFormat": "total"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "value": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Library value",
+            "description": "Store price of the owned games that are still sold, today and without discounts. Not what was paid."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (currency) (steam_player_game_info{job=~\"$job\", steam_id=~\"$steam_id\", license=\"owned\"} * on (app_id) group_left (currency) steam_app_price_final{job=~\"$job\"})",
+                    "seriesNameFormat": "{{currency}} now"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (currency) (steam_player_game_info{job=~\"$job\", steam_id=~\"$steam_id\", license=\"owned\"} * on (app_id) group_left (currency) steam_app_price_initial{job=~\"$job\"})",
+                    "seriesNameFormat": "{{currency}} full price"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "playtime_by_game": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Playtime by game",
+            "description": "Time played per interval. Steam updates playtime when a session ends, so it lands in the interval the session ended in."
+          },
+          "plugin": {
+            "kind": "TimeSeriesChart",
+            "spec": {
+              "legend": {
+                "position": "right",
+                "mode": "table",
+                "values": [
+                  "sum"
+                ]
+              },
+              "yAxis": {
+                "format": {
+                  "unit": "seconds"
+                },
+                "min": 0
+              },
+              "visual": {
+                "display": "bar",
+                "stack": "all",
+                "palette": {
+                  "mode": "auto"
+                }
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(sum by (app_id) (increase(steam_player_game_playtime_seconds_total{job=~\"$job\", steam_id=~\"$steam_id\"}[$__interval])) > 0) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})",
+                    "seriesNameFormat": "{{name}}",
+                    "minStep": "1h"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "two_weeks": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Last two weeks",
+            "description": "Playtime in the last two weeks as reported by Steam."
+          },
+          "plugin": {
+            "kind": "BarChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "seconds"
+              },
+              "sort": "desc",
+              "mode": "value",
+              "orientation": "horizontal"
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(sum by (app_id) (steam_player_game_playtime_2weeks_seconds{job=~\"$job\", steam_id=~\"$steam_id\"}) > 0) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})",
+                    "seriesNameFormat": "{{name}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "most_played": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Most played"
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "density": "compact",
+              "columnSettings": [
+                {
+                  "name": "timestamp",
+                  "hide": true
+                },
+                {
+                  "name": "app_id",
+                  "hide": true
+                },
+                {
+                  "name": "name",
+                  "header": "Game"
+                },
+                {
+                  "name": "value",
+                  "header": "Hours",
+                  "align": "right",
+                  "sort": "desc",
+                  "format": {
+                    "unit": "decimal",
+                    "decimalPlaces": 0
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "topk(25, sum by (app_id) (steam_player_game_playtime_seconds_total{job=~\"$job\", steam_id=~\"$steam_id\"}) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})) / 3600"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "recently_played": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Recently played"
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "density": "compact",
+              "columnSettings": [
+                {
+                  "name": "timestamp",
+                  "hide": true
+                },
+                {
+                  "name": "app_id",
+                  "hide": true
+                },
+                {
+                  "name": "name",
+                  "header": "Game"
+                },
+                {
+                  "name": "value",
+                  "header": "Last played",
+                  "align": "right",
+                  "sort": "desc",
+                  "format": {
+                    "unit": "relative-time"
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "topk(25, max by (app_id) (steam_player_game_last_played_timestamp_seconds{job=~\"$job\", steam_id=~\"$steam_id\"}) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})) * 1000"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "on_sale": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "On sale in the libraries",
+            "description": "Games in the selected libraries with a store discount right now, including family-shared ones."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "density": "compact",
+              "transforms": [
+                {
+                  "kind": "JoinByColumnValue",
+                  "spec": {
+                    "columns": [
+                      "app_id #1",
+                      "app_id #2"
+                    ]
+                  }
+                }
+              ],
+              "columnSettings": [
+                {
+                  "name": "timestamp",
+                  "hide": true
+                },
+                {
+                  "name": "timestamp #1",
+                  "hide": true
+                },
+                {
+                  "name": "timestamp #2",
+                  "hide": true
+                },
+                {
+                  "name": "app_id #1",
+                  "hide": true
+                },
+                {
+                  "name": "app_id #2",
+                  "hide": true
+                },
+                {
+                  "name": "job #1",
+                  "hide": true
+                },
+                {
+                  "name": "job #2",
+                  "hide": true
+                },
+                {
+                  "name": "instance #1",
+                  "hide": true
+                },
+                {
+                  "name": "instance #2",
+                  "hide": true
+                },
+                {
+                  "name": "country #1",
+                  "hide": true
+                },
+                {
+                  "name": "country #2",
+                  "hide": true
+                },
+                {
+                  "name": "name #1",
+                  "header": "Game"
+                },
+                {
+                  "name": "value #1",
+                  "header": "Discount",
+                  "align": "right",
+                  "sort": "desc",
+                  "format": {
+                    "unit": "percent",
+                    "decimalPlaces": 0
+                  }
+                },
+                {
+                  "name": "value #2",
+                  "header": "Price",
+                  "align": "right",
+                  "format": {
+                    "unit": "decimal",
+                    "decimalPlaces": 2
+                  }
+                },
+                {
+                  "name": "currency #2",
+                  "header": "Currency"
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(steam_app_discount_percent{job=~\"$job\"} > 0 and on (app_id) steam_player_game_info{job=~\"$job\", steam_id=~\"$steam_id\"}) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})"
+                  }
+                }
+              }
+            },
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "steam_app_price_final{job=~\"$job\"} and on (app_id) steam_app_discount_percent{job=~\"$job\"} > 0 and on (app_id) steam_player_game_info{job=~\"$job\", steam_id=~\"$steam_id\"}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "platform": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Playtime by platform (hours)"
+          },
+          "plugin": {
+            "kind": "PieChart",
+            "spec": {
+              "calculation": "last-number",
+              "radius": 60,
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              },
+              "mode": "value",
+              "sort": "desc",
+              "legend": {
+                "position": "right",
+                "mode": "list"
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (platform) (steam_player_game_platform_playtime_seconds_total{job=~\"$job\", steam_id=~\"$steam_id\"}) / 3600",
+                    "seriesNameFormat": "{{platform}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "online": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Online",
+            "description": "Whether the player was online (any persona state other than offline)."
+          },
+          "plugin": {
+            "kind": "StatusHistoryChart",
+            "spec": {
+              "legend": {
+                "position": "bottom",
+                "mode": "list"
+              },
+              "mappings": [
+                {
+                  "kind": "Value",
+                  "spec": {
+                    "value": "0",
+                    "result": {
+                      "value": "offline",
+                      "color": "#7f7f7f"
+                    }
+                  }
+                },
+                {
+                  "kind": "Value",
+                  "spec": {
+                    "value": "1",
+                    "result": {
+                      "value": "online",
+                      "color": "#56a64b"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(steam_player_persona_state{job=~\"$job\", steam_id=~\"$steam_id\"} > bool 0) * on (steam_id) group_left (persona_name) steam_player_info{job=~\"$job\"}",
+                    "seriesNameFormat": "{{persona_name}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "achievements": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Achievements",
+            "description": "Unlocked achievements in all played games. Needs --steam.achievements."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (steam_id) (steam_player_game_achievements_unlocked{job=~\"$job\", steam_id=~\"$steam_id\"}) * on (steam_id) group_left (persona_name) steam_player_info{job=~\"$job\"}",
+                    "seriesNameFormat": "{{persona_name}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "completed": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Completed games",
+            "description": "Games in which the player has unlocked every achievement."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "decimal",
+                "decimalPlaces": 0,
+                "shortValues": false
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(count by (steam_id) (steam_player_game_achievements_unlocked{job=~\"$job\", steam_id=~\"$steam_id\"} == on (app_id) group_left steam_app_achievements{job=~\"$job\"}) or 0 * sum by (steam_id) (steam_player_game_achievements_unlocked{job=~\"$job\", steam_id=~\"$steam_id\"})) * on (steam_id) group_left (persona_name) steam_player_info{job=~\"$job\"}",
+                    "seriesNameFormat": "{{persona_name}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "achievements_by_game": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Achievements unlocked",
+            "description": "Achievements unlocked per interval. Steam updates them when a play session ends."
+          },
+          "plugin": {
+            "kind": "TimeSeriesChart",
+            "spec": {
+              "legend": {
+                "position": "right",
+                "mode": "table",
+                "values": [
+                  "sum"
+                ]
+              },
+              "yAxis": {
+                "format": {
+                  "unit": "decimal",
+                  "decimalPlaces": 0
+                },
+                "min": 0
+              },
+              "visual": {
+                "display": "bar",
+                "stack": "all",
+                "palette": {
+                  "mode": "auto"
+                }
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "(sum by (app_id) (delta(steam_player_game_achievements_unlocked{job=~\"$job\", steam_id=~\"$steam_id\"}[$__interval])) > 0) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"})",
+                    "seriesNameFormat": "{{name}}",
+                    "minStep": "1h"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "achievement_progress": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Achievement progress",
+            "description": "Share of each game's achievements unlocked, best 25 games. With several players selected, the furthest player counts."
+          },
+          "plugin": {
+            "kind": "Table",
+            "spec": {
+              "density": "compact",
+              "columnSettings": [
+                {
+                  "name": "timestamp",
+                  "hide": true
+                },
+                {
+                  "name": "app_id",
+                  "hide": true
+                },
+                {
+                  "name": "name",
+                  "header": "Game"
+                },
+                {
+                  "name": "value",
+                  "header": "Unlocked",
+                  "align": "right",
+                  "sort": "desc",
+                  "format": {
+                    "unit": "percent",
+                    "decimalPlaces": 0
+                  }
+                }
+              ]
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "topk(25, max by (app_id) (100 * steam_player_game_achievements_unlocked{job=~\"$job\", steam_id=~\"$steam_id\"} / on (app_id) group_left steam_app_achievements{job=~\"$job\"}) * on (app_id) group_left (name) topk by (app_id) (1, steam_app_info{job=~\"$job\"}))"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "refresh": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Player refresh",
+            "description": "Whether the last refresh of player data succeeded."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "mappings": [
+                {
+                  "kind": "Value",
+                  "spec": {
+                    "value": "0",
+                    "result": {
+                      "value": "failing",
+                      "color": "#e02f44"
+                    }
+                  }
+                },
+                {
+                  "kind": "Value",
+                  "spec": {
+                    "value": "1",
+                    "result": {
+                      "value": "OK",
+                      "color": "#56a64b"
+                    }
+                  }
+                }
+              ],
+              "colorMode": "background_solid"
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "min(steam_up{job=~\"$job\"})",
+                    "seriesNameFormat": "steam_up"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "data_age": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Data age",
+            "description": "Time since the last successful refresh. Prices refresh once a day by default."
+          },
+          "plugin": {
+            "kind": "StatChart",
+            "spec": {
+              "calculation": "last-number",
+              "format": {
+                "unit": "seconds",
+                "decimalPlaces": 0
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "time() - max by (task) (steam_refresh_last_success_timestamp_seconds{job=~\"$job\"})",
+                    "seriesNameFormat": "{{task}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "requests": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Steam API requests",
+            "description": "Requests per interval by endpoint and HTTP status. Player data is fetched every 5 minutes and prices once a day by default."
+          },
+          "plugin": {
+            "kind": "TimeSeriesChart",
+            "spec": {
+              "legend": {
+                "position": "bottom",
+                "mode": "list"
+              },
+              "yAxis": {
+                "format": {
+                  "unit": "decimal",
+                  "decimalPlaces": 0
+                },
+                "min": 0
+              },
+              "visual": {
+                "display": "bar",
+                "stack": "all"
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (endpoint, code) (increase(steam_api_requests_total{job=~\"$job\"}[$__interval]))",
+                    "seriesNameFormat": "{{endpoint}} {{code}}",
+                    "minStep": "15m"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "latency": {
+        "kind": "Panel",
+        "spec": {
+          "display": {
+            "name": "Steam API latency",
+            "description": "Average request duration over 30 minutes."
+          },
+          "plugin": {
+            "kind": "TimeSeriesChart",
+            "spec": {
+              "legend": {
+                "position": "bottom",
+                "mode": "list"
+              },
+              "yAxis": {
+                "format": {
+                  "unit": "seconds"
+                },
+                "min": 0
+              }
+            }
+          },
+          "queries": [
+            {
+              "kind": "TimeSeriesQuery",
+              "spec": {
+                "plugin": {
+                  "kind": "PrometheusTimeSeriesQuery",
+                  "spec": {
+                    "query": "sum by (endpoint) (rate(steam_api_request_duration_seconds_sum{job=~\"$job\"}[30m])) / sum by (endpoint) (rate(steam_api_request_duration_seconds_count{job=~\"$job\"}[30m]))",
+                    "seriesNameFormat": "{{endpoint}}"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "layouts": [
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Players",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/level"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/games"
+              }
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/playtime"
+              }
+            },
+            {
+              "x": 18,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/value"
+              }
+            },
+            {
+              "x": 0,
+              "y": 4,
+              "width": 16,
+              "height": 9,
+              "content": {
+                "$ref": "#/spec/panels/playtime_by_game"
+              }
+            },
+            {
+              "x": 16,
+              "y": 4,
+              "width": 8,
+              "height": 9,
+              "content": {
+                "$ref": "#/spec/panels/two_weeks"
+              }
+            },
+            {
+              "x": 0,
+              "y": 13,
+              "width": 8,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/most_played"
+              }
+            },
+            {
+              "x": 8,
+              "y": 13,
+              "width": 8,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/recently_played"
+              }
+            },
+            {
+              "x": 16,
+              "y": 13,
+              "width": 8,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/on_sale"
+              }
+            },
+            {
+              "x": 0,
+              "y": 23,
+              "width": 8,
+              "height": 8,
+              "content": {
+                "$ref": "#/spec/panels/platform"
+              }
+            },
+            {
+              "x": 8,
+              "y": 23,
+              "width": 16,
+              "height": 8,
+              "content": {
+                "$ref": "#/spec/panels/online"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Achievements",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/achievements"
+              }
+            },
+            {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 4,
+              "content": {
+                "$ref": "#/spec/panels/completed"
+              }
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 14,
+              "content": {
+                "$ref": "#/spec/panels/achievements_by_game"
+              }
+            },
+            {
+              "x": 0,
+              "y": 4,
+              "width": 12,
+              "height": 10,
+              "content": {
+                "$ref": "#/spec/panels/achievement_progress"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "kind": "Grid",
+        "spec": {
+          "display": {
+            "title": "Exporter",
+            "collapse": {
+              "open": true
+            }
+          },
+          "items": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 5,
+              "height": 6,
+              "content": {
+                "$ref": "#/spec/panels/refresh"
+              }
+            },
+            {
+              "x": 5,
+              "y": 0,
+              "width": 7,
+              "height": 6,
+              "content": {
+                "$ref": "#/spec/panels/data_age"
+              }
+            },
+            {
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "content": {
+                "$ref": "#/spec/panels/latency"
+              }
+            },
+            {
+              "x": 0,
+              "y": 6,
+              "width": 24,
+              "height": 8,
+              "content": {
+                "$ref": "#/spec/panels/requests"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

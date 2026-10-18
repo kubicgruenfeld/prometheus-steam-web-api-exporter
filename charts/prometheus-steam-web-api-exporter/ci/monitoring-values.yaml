@@ -1,0 +1,12 @@
+steam:
+  ids: ["76561198000000001", "76561198000000002"]
+  existingSecret: steam-api-key
+  prices: false
+serviceMonitor:
+  enabled: true
+prometheusRule:
+  enabled: true
+grafanaDashboard:
+  enabled: true
+persesDashboard:
+  enabled: true
