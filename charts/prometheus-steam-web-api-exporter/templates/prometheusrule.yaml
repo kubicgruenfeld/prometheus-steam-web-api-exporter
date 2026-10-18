@@ -1,0 +1,42 @@
+{{- if .Values.prometheusRule.enabled }}
+{{- $fullname := include "steam-exporter.fullname" . }}
+{{- $selector := printf "service=%q, namespace=%q" $fullname .Release.Namespace }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "steam-exporter.labels" . | nindent 4 }}
+    {{- with .Values.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: steam-exporter
+      rules:
+        - alert: SteamExporterDown
+          expr: up{ {{- $selector -}} } == 0
+          for: 10m
+          labels:
+            {{- toYaml .Values.prometheusRule.alertLabels | nindent 12 }}
+          annotations:
+            summary: Steam exporter {{ "{{ $labels.namespace }}/{{ $labels.pod }}" }} is down.
+        - alert: SteamRefreshFailing
+          expr: steam_up{ {{- $selector -}} } == 0
+          for: 30m
+          labels:
+            {{- toYaml .Values.prometheusRule.alertLabels | nindent 12 }}
+          annotations:
+            summary: The Steam exporter has not fetched player data successfully for 30 minutes.
+            description: Check the exporter logs and steam_api_requests_total for failing endpoints.
+        - alert: SteamPricesStale
+          expr: time() - steam_refresh_last_success_timestamp_seconds{task="prices", {{ $selector }}} > 2 * 86400
+          for: 1h
+          labels:
+            {{- toYaml .Values.prometheusRule.alertLabels | nindent 12 }}
+          annotations:
+            summary: Steam store prices have not been refreshed for two days.
+        {{- with .Values.prometheusRule.additionalRules }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}

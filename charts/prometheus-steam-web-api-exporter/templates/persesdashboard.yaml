@@ -1,0 +1,18 @@
+{{- if .Values.persesDashboard.enabled }}
+apiVersion: perses.dev/v1alpha2
+kind: PersesDashboard
+metadata:
+  name: {{ include "steam-exporter.fullname" . }}
+  labels:
+    {{- include "steam-exporter.labels" . | nindent 4 }}
+    {{- with .Values.persesDashboard.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  {{- with .Values.persesDashboard.instanceSelector }}
+  instanceSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  config:
+    {{- (.Files.Get "dashboards/perses/steam.json" | fromJson).spec | toYaml | nindent 4 }}
+{{- end }}

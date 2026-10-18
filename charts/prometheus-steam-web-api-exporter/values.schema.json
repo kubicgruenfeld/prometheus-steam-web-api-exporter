@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "steam"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "steam": {
+      "type": "object",
+      "required": ["ids"],
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "description": "SteamID64, custom profile URL name or steamcommunity.com profile URL. --set turns a SteamID64 into an integer, which is accepted too.",
+            "type": ["string", "integer"],
+            "minLength": 2,
+            "minimum": 76561190000000000,
+            "maximum": 76561199999999999
+          },
+          "uniqueItems": true
+        },
+        "apiKey": { "type": "string" },
+        "existingSecret": { "type": "string" },
+        "existingSecretKey": { "type": "string", "minLength": 1 },
+        "storeCountry": { "type": "string", "pattern": "^[a-z]{2}$" },
+        "prices": { "type": "boolean" },
+        "familySharedGames": { "type": "boolean" },
+        "achievements": { "type": "boolean" },
+        "playerRefreshInterval": { "type": "string", "pattern": "^([0-9]+(ms|s|m|h|d|w|y))+$" },
+        "priceRefreshInterval": { "type": "string", "pattern": "^([0-9]+(ms|s|m|h|d|w|y))+$" }
+      }
+    },
+    "log": {
+      "type": "object",
+      "properties": {
+        "level": { "enum": ["debug", "info", "warn", "error"] },
+        "format": { "enum": ["logfmt", "json"] }
+      }
+    },
+    "extraArgs": { "type": "array", "items": { "type": "string" } },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "annotations": { "type": "object" }
+      }
+    },
+    "serviceMonitor": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "labels": { "type": "object" },
+        "interval": { "type": "string" },
+        "scrapeTimeout": { "type": "string" },
+        "relabelings": { "type": "array" },
+        "metricRelabelings": { "type": "array" }
+      }
+    },
+    "prometheusRule": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "labels": { "type": "object" },
+        "alertLabels": { "type": "object" },
+        "additionalRules": { "type": "array" }
+      }
+    },
+    "persesDashboard": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "labels": { "type": "object" },
+        "instanceSelector": { "type": "object" }
+      }
+    },
+    "grafanaDashboard": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "labels": { "type": "object" },
+        "annotations": { "type": "object" }
+      }
+    },
+    "podAnnotations": { "type": "object" },
+    "podLabels": { "type": "object" },
+    "podSecurityContext": { "type": "object" },
+    "securityContext": { "type": "object" },
+    "resources": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" },
+    "priorityClassName": { "type": "string" }
+  }
+}

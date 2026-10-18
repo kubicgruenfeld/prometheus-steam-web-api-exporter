@@ -1,0 +1,19 @@
+{{ template "chart.header" . }}
+{{ template "chart.deprecationWarning" . }}
+
+{{ template "chart.description" . }}
+
+## Install
+
+```sh
+kubectl create secret generic steam-api-key --from-literal=api-key=<your key>
+helm install steam-exporter oci://ghcr.io/kubicgruenfeld/charts/prometheus-steam-web-api-exporter \
+  --set steam.existingSecret=steam-api-key \
+  --set 'steam.ids={76561198000000001}'
+```
+
+The exporter polls Steam itself, so the chart always runs a single replica.
+With the Prometheus Operator, set `serviceMonitor.enabled` and
+`prometheusRule.enabled`.
+
+{{ template "chart.valuesSection" . }}

@@ -1,0 +1,6 @@
+The exporter serves metrics on port {{ .Values.service.port }} of the service
+{{ include "steam-exporter.fullname" . }}. It reports ready after the first
+successful refresh from Steam:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "steam-exporter.fullname" . }} {{ .Values.service.port }}
+  curl -s localhost:{{ .Values.service.port }}/metrics | grep ^steam_

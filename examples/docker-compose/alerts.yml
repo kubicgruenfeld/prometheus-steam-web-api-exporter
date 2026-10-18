@@ -1,0 +1,28 @@
+# Alerts for the Steam exporter, for Prometheus without the Prometheus
+# Operator (the Helm chart ships the same rules as a PrometheusRule).
+# Adjust job="steam" to the job name of your scrape config.
+groups:
+  - name: steam-exporter
+    rules:
+      - alert: SteamExporterDown
+        expr: up{job="steam"} == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Steam exporter {{ $labels.instance }} is down.
+      - alert: SteamRefreshFailing
+        expr: steam_up{job="steam"} == 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: The Steam exporter has not fetched player data successfully for 30 minutes.
+          description: Check the exporter logs and steam_api_requests_total for failing endpoints.
+      - alert: SteamPricesStale
+        expr: time() - steam_refresh_last_success_timestamp_seconds{job="steam", task="prices"} > 2 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: Steam store prices have not been refreshed for two days.
