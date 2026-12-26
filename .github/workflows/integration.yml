@@ -1,0 +1,44 @@
+name: Integration
+
+# Runs the client against the real Steam Web API. Needs the STEAM_API_KEY
+# repository secret and the STEAM_TEST_IDS repository variable (comma-separated
+# SteamID64s). Never runs on pull requests.
+on:
+  push:
+    branches: [main]
+    paths: [internal/steam/**, go.mod, go.sum]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+      STEAM_TEST_IDS: ${{ vars.STEAM_TEST_IDS }}
+    steps:
+      - name: Check configuration
+        id: check
+        run: |
+          if [[ -z "$STEAM_API_KEY" || -z "$STEAM_TEST_IDS" ]]; then
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+              echo "::error::Set the STEAM_API_KEY secret and STEAM_TEST_IDS variable in repository settings"
+              exit 1
+            fi
+            echo "::notice::Skipping integration tests: STEAM_API_KEY secret or STEAM_TEST_IDS variable is not configured"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.run == 'true'
+      - uses: actions/setup-go@v7
+        if: steps.check.outputs.run == 'true'
+        with:
+          go-version: "1.27"
+      - if: steps.check.outputs.run == 'true'
+        run: go test -tags integration -count=1 -v ./internal/steam/

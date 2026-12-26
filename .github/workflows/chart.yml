@@ -1,0 +1,46 @@
+name: Chart
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - charts/**
+      - .github/workflows/chart.yml
+  pull_request:
+    paths:
+      - charts/**
+      - .github/workflows/chart.yml
+
+permissions:
+  contents: read
+
+env:
+  CHART: charts/prometheus-steam-web-api-exporter
+  HELM_DOCS_VERSION: 1.16.1
+  PERSES_VERSION: 0.55.2
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: Install helm-docs and percli
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/norwoodj/helm-docs/releases/download/v${HELM_DOCS_VERSION}/helm-docs_${HELM_DOCS_VERSION}_Linux_x86_64.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin" helm-docs
+          curl -fsSL "https://github.com/perses/perses/releases/download/v${PERSES_VERSION}/perses_${PERSES_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin" percli
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Lint chart and dashboards
+        run: |
+          for values in "$CHART"/ci/*-values.yaml; do
+            helm lint --strict "$CHART" -f "$values"
+          done
+          helm-docs --chart-search-root charts
+          percli lint -f "$CHART/dashboards/perses/steam.json"
+          git diff --exit-code -- "$CHART/README.md" || {
+            echo "::error::Chart README is out of date, run helm-docs --chart-search-root charts"
+            exit 1
+          }
