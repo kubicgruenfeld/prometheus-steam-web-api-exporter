@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Pull requests opened or updated by other workflows (release-please,
+  # flake.lock and vendorHash updates) do not trigger pull_request, so
+  # those workflows dispatch this one on their branch instead.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+      - name: go mod tidy
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum || {
+            echo "::error::go.mod or go.sum is not tidy, run go mod tidy"
+            exit 1
+          }
+      - run: go build ./...
+      - run: go test -race ./...
+      - uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: v2.16.0
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enable KVM for VM tests
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+      - name: Format
+        run: nix fmt -- --ci
+      - name: actionlint
+        run: nix run --inputs-from . nixpkgs#actionlint -- -ignore SC2016
+      # Builds the package and runs the NixOS module and k3s chart VM tests.
+      - name: nix flake check
+        run: nix flake check -L

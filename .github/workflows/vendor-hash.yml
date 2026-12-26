@@ -1,0 +1,50 @@
+name: Vendor hash
+
+# Dependabot updates go.mod and go.sum but not the vendorHash of the Nix
+# package, so this commits the new hash to its pull requests.
+on:
+  pull_request_target:
+    paths: [go.mod, go.sum]
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write # dispatch CI on the updated branch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+      - name: Update vendorHash
+        id: hash
+        run: echo "new=$(.github/scripts/update-vendor-hash.sh | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Commit
+        if: steps.hash.outputs.new
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deps: update Nix vendorHash"
+          git push origin "HEAD:$BRANCH"
+      - name: Run CI on the pull request
+        if: steps.hash.outputs.new
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              ...context.repo,
+              workflow_id: 'ci.yml',
+              ref: process.env.BRANCH,
+            })
