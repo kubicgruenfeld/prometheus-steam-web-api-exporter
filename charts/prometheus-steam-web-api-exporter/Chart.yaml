@@ -4,8 +4,8 @@ description: >-
   Prometheus exporter for the Steam Web API (playtime, profiles and store
   prices)
 type: application
-version: 0.0.0
-appVersion: 0.0.0
+version: 1.0.0
+appVersion: 1.0.0
 home: https://github.com/kubicgruenfeld/prometheus-steam-web-api-exporter
 sources:
   - https://github.com/kubicgruenfeld/prometheus-steam-web-api-exporter
